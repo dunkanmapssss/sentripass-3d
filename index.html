@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SentriPass 3D simulation</title>
+<meta name="claude:search" content="Interactive 3D schematic simulation of the SentriPass Gate Scanner, a waist-height slide-through bag chute beside a campus turnstile. Viewers orbit the model and replay a safe bag and a threat bag through four steps: slide in, a 2-second copper coil scan, a metal-map screen that shows where metal sits in the bag (green clear or red check), and passing the turnstile. Shows coil fields, IR triggers and the metal-map display in a blueprint-style concept render.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0b10,#e8ecff);--mute:light-dark(#4a5068,#a3abc8);--zone:light-dark(#eef2ff,#11182e);--line:light-dark(#d3dbf5,#26304f);--cob:light-dark(#1240e0,#6b8cff);--ok:light-dark(#0a8f4e,#35d083);--bad:light-dark(#d1202b,#ff5d63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:#1240e0;color:#fff;padding:18px max(16px,calc(50% - 620px))}
+h1{font:600 clamp(26px,4vw,40px)/1.05 'Space Grotesk',Inter,sans-serif;margin:0 0 6px}
+header p{margin:0;opacity:.9;max-width:70ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;padding:16px max(16px,calc(50% - 620px))}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;height:min(72vh,640px);min-height:380px;background:var(--zone);border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:none}
+#cv{display:block;width:100%;height:100%;cursor:grab}
+#tags{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;left:0;top:0;font:500 13px/1.3 Inter,sans-serif;padding:3px 8px;border-radius:6px;background:var(--bg);border:1px solid var(--line);white-space:nowrap;color:var(--ink)}
+.tag::after{content:'';position:absolute;left:50%;top:100%;width:1px;height:9px;background:var(--mute)}
+.tag.fe{background:var(--bad);color:#fff;border-color:transparent}
+.tag.nf{background:var(--cob);color:#fff;border-color:transparent}
+.tag.nm{color:var(--mute)}
+#cap{position:absolute;left:12px;right:12px;bottom:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 14px;max-width:560px}
+#cap b{font:600 17px 'Space Grotesk',Inter,sans-serif;display:block}
+#cap span{color:var(--mute);font-size:15px}
+#msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+aside{display:flex;flex-direction:column;gap:14px}
+.panel{border:1px solid var(--line);border-radius:10px;padding:14px}
+.panel h2{font:600 15px 'Space Grotesk',Inter,sans-serif;margin:0 0 10px;color:var(--mute)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--cob);color:#fff;border-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.row button{flex:1 1 auto}
+input[type=range]{width:100%;margin-top:12px;accent-color:#1240e0;height:24px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+ol li{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:start;padding:6px;border-radius:8px;color:var(--mute)}
+ol li i{font-style:normal;font:600 14px/28px 'Space Grotesk',sans-serif;width:28px;height:28px;border-radius:50%;text-align:center;border:1px solid var(--line)}
+ol li.on{background:var(--zone);color:var(--ink)}
+ol li.on i{background:var(--cob);color:#fff;border-color:transparent}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}
+.kv span{color:var(--mute)}.kv b{font-weight:600;text-align:end}
+#mapZoom{position:absolute;top:12px;right:12px;width:min(36%,380px);border-radius:10px;border:2px solid #26304f;box-shadow:0 6px 18px rgba(0,0,0,.25);pointer-events:none}
+#zones{display:grid;gap:6px;margin-top:10px}
+#zones div{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.chip{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--zone);color:var(--mute)}
+.chip.ok{background:var(--ok);color:#fff}.chip.bad{background:var(--bad);color:#fff}.chip.scan{background:var(--cob);color:#fff}
+.band{background:var(--zone);border-block:1px solid var(--line);padding:20px max(16px,calc(50% - 620px))}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
+.figs b{display:block;font:600 clamp(24px,3vw,32px)/1.1 'Space Grotesk',Inter,sans-serif;color:var(--cob)}
+.figs span{font-size:15px;color:var(--mute)}
+footer{padding:14px max(16px,calc(50% - 620px)) 28px;color:var(--mute);font-size:14px}
+</style></head><body>
+<header>
+<h1>SentriPass Gate Scanner: how a bag gets checked</h1>
+<p>A waist-height slide-through chute beside the campus turnstile. Drag to orbit, scroll or pinch to zoom, and run a safe bag or a threat bag through the four steps.</p>
+</header>
+<main>
+<div id="stage">
+<canvas id="cv" aria-label="3D model of the SentriPass bag chute"></canvas>
+<div id="tags"></div>
+<canvas id="mapZoom" width="704" height="320" aria-label="Zoomed metal map screen"></canvas>
+<div id="msg">Loading 3D model…</div>
+<div id="cap"><b id="capT">Step 1: Slide the bag in</b><span id="capD"></span></div>
+</div>
+<aside>
+<div class="panel">
+<h2>Scenario</h2>
+<div class="seg"><button id="bSafe" aria-pressed="true">Safe bag</button><button id="bThreat" aria-pressed="false">Threat bag</button></div>
+<div class="row"><button id="bReplay">Replay</button><button id="bPlay">Pause</button><button id="bSpeed" aria-pressed="false">Slow 0.5×</button></div>
+<div class="row"><button id="bLabels" aria-pressed="true">Labels</button><button id="bSound" aria-pressed="false">Buzzer sound</button><button id="bView">Reset view</button></div>
+<input id="scrub" type="range" min="0" max="10" step="0.01" value="0" aria-label="Timeline">
+</div>
+<div class="panel">
+<h2>Steps</h2>
+<ol id="steps">
+<li><i>1</i><div>Student slides a closed backpack into the chute</div></li>
+<li><i>2</i><div>2-second volumetric coil scan</div></li>
+<li><i>3</i><div>Metal map shows where metal sits: green clears, red flags steel</div></li>
+<li><i>4</i><div>Student continues through the turnstile</div></li>
+</ol>
+</div>
+<div class="panel">
+<h2>Scanner readout</h2>
+<div class="kv"><span>Scan time</span><b id="rt">0.0 / 2.1 s</b><span>Status</span><b id="rr">Waiting for bag</b></div>
+<div id="zones"></div>
+</div>
+</aside>
+</main>
+<section class="band">
+<div class="figs">
+<div><b>≈2.1 s</b><span>scan per bag</span></div>
+<div><b>0 mSv</b><span>no radiation, eddy-current sensing only</span></div>
+<div><b>≥92%</b><span>target detection of ferrous blades 3 in or longer and firearms</span></div>
+<div><b>24 V</b><span>PSU with backup battery</span></div>
+<div><b>Metal only</b><span>non-metallic items are not detected</span></div>
+</div>
+</section>
+<footer>Schematic concept render by WOW Innovators, not a photoreal product. Bag contents are drawn see-through and the metal map is a coarse heat map, not a sharp image.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const stage=$('#stage'),cv=$('#cv'),tagBox=$('#tags');
+if(!window.THREE||!THREE.OrbitControls){$('#msg').textContent='The 3D library could not load. Check the connection and reload.';}
+else{
+$('#msg').remove();
+const ZONES=['Steel signal','Non-steel metal'];
+const T={drop:.25,s2:1.2,s3:3.3,s4:4.6,exit:5.5,gate:5.6,end:6.6};
+const STEPS=[
+ ['Step 1: Slide the bag in',()=> 'The student slides a closed backpack into the chute. The entry IR trigger senses it and arms the scan.'],
+ ['Step 2: Coil scan, about 2 s',()=> 'Copper coils run a multi-frequency eddy-current scan. The phase shift tells ferrous steel apart from aluminum and stainless.'],
+ ['Step 3: Metal map: green clears, red flags steel',()=> scen==='safe'?'The map shows the laptop and tumbler as non-ferrous metal, so the bag is cleared.':'A hot red steel blob appears on the map and the buzzer sounds: a ferrous blade signature. The guard sees roughly where it sits.'],
+ ['Step 4: Continue through',()=> scen==='safe'?'The bag passes the exit IR trigger and the student walks on through the turnstile.':'The guard checks this one bag where the map points before the student continues.']
+];
+const lerp=(a,b,x)=>a+(b-a)*x, cl=x=>Math.max(0,Math.min(1,x)), ease=x=>{x=cl(x);return x*x*(3-2*x)};
+
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene();
+const C=new THREE.PerspectiveCamera(38,1,.05,50);
+const HOME=[new THREE.Vector3(1.9,1.95,2.9),new THREE.Vector3(.05,.95,-.2)];
+C.position.copy(HOME[0]);
+const O=new THREE.OrbitControls(C,cv);
+O.target.copy(HOME[1]);O.enableDamping=true;O.minDistance=1;O.maxDistance=7;O.maxPolarAngle=Math.PI*.49;O.update();
+S.add(new THREE.HemisphereLight(0xffffff,0x8090b0,.95));
+const dl=new THREE.DirectionalLight(0xffffff,.55);dl.position.set(2,4,3);S.add(dl);
+
+const edgeMat=new THREE.LineBasicMaterial({transparent:true});
+const gridMat=new THREE.LineBasicMaterial();
+function mesh(geo,color,o={}){
+ const mat=new THREE.MeshLambertMaterial({color,transparent:o.op!=null,opacity:o.op??1,depthWrite:o.op==null});
+ const m=new THREE.Mesh(geo,mat);
+ if(o.edges!==false)m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,20),edgeMat));
+ return m;
+}
+function box(w,h,d,color,x,y,z,parent,o){const m=mesh(new THREE.BoxGeometry(w,h,d),color,o);m.position.set(x,y,z);parent.add(m);return m}
+
+// floor grid
+{const p=[];for(let i=-4;i<=4.001;i+=.25){p.push(i,0,-4,i,0,4,-4,0,i,4,0,i)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));S.add(new THREE.LineSegments(g,gridMat));}
+
+// frame, bed, rollers
+const STEEL=0x5d6880,HDPE=0xf3f5fa;
+for(const x of[-.97,.97])for(const z of[-.27,.27])box(.04,.82,.04,STEEL,x,.41,z,S);
+for(const z of[-.27,.27])box(2,.04,.04,STEEL,0,.82,z,S);
+for(const x of[-.97,0,.97])box(.04,.04,.58,STEEL,x,.25,0,S);
+box(2,.03,.5,HDPE,0,.845,0,S);
+box(2,.14,.02,HDPE,0,.93,-.27,S);
+const rg=new THREE.CylinderGeometry(.022,.022,.48,16);rg.rotateX(Math.PI/2);
+for(let x=-.95;x<=.96;x+=.1){if(Math.abs(x)<.4)continue;const r=mesh(rg,0xa7afbf);r.position.set(x,.876,0);S.add(r)}
+// PSU + battery
+box(.3,.13,.2,0x2c3342,-.22,.33,0,S);box(.22,.15,.18,0x3a4458,.2,.34,0,S);
+
+// tunnel hood
+box(.72,.62,.02,STEEL,0,1.17,-.29,S);
+box(.72,.02,.6,STEEL,0,1.49,0,S);
+for(const x of[-.35,.35])for(const z of[-.28,.28])box(.03,.62,.03,STEEL,x,1.17,z,S);
+box(.72,.62,.01,0x1240e0,0,1.17,.29,S,{op:.07});
+
+// coils
+const COPPER=0xc8743a,coilMats=[];
+function coil(map){
+ const mat=new THREE.MeshLambertMaterial({color:COPPER,emissive:0});coilMats.push(mat);
+ for(let k=0;k<3;k++){
+  const w=.58-k*.08,h=.48-k*.08,r=.05,sh=new THREE.Shape();
+  sh.moveTo(-w/2+r,-h/2);sh.lineTo(w/2-r,-h/2);sh.absarc(w/2-r,-h/2+r,r,-Math.PI/2,0);sh.lineTo(w/2,h/2-r);sh.absarc(w/2-r,h/2-r,r,0,Math.PI/2);
+  sh.lineTo(-w/2+r,h/2);sh.absarc(-w/2+r,h/2-r,r,Math.PI/2,Math.PI);sh.lineTo(-w/2,-h/2+r);sh.absarc(-w/2+r,-h/2+r,r,Math.PI,Math.PI*1.5);
+  const pts=sh.getPoints(6).map(p=>map(p.x,p.y));
+  S.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),160,.007,6,true),mat));
+ }
+}
+const CO=[
+ {c:new THREE.Vector3(0,1.17,-.275),n:new THREE.Vector3(0,0,1),u:new THREE.Vector3(1,0,0),v:new THREE.Vector3(0,1,0),map:(a,b)=>new THREE.Vector3(a,1.17+b,-.275)},
+ {c:new THREE.Vector3(0,1.475,0),n:new THREE.Vector3(0,-1,0),u:new THREE.Vector3(1,0,0),v:new THREE.Vector3(0,0,1),map:(a,b)=>new THREE.Vector3(a,1.475,b)},
+ {c:new THREE.Vector3(0,1.17,.275),n:new THREE.Vector3(0,0,-1),u:new THREE.Vector3(1,0,0),v:new THREE.Vector3(0,1,0),map:(a,b)=>new THREE.Vector3(a,1.17+b,.275)}
+];
+const field=[];
+CO.forEach((q,zi)=>{coil(q.map);
+ for(const a of[.07,.13,.19,.25])for(const d of[q.u,q.v]){
+  const pts=[];for(let i=0;i<=32;i++){const t=Math.PI*i/32;pts.push(q.c.clone().addScaledVector(d,a*Math.cos(t)).addScaledVector(q.n,Math.min(.24,a*.95)*Math.sin(t)))}
+  const m=new THREE.LineBasicMaterial({color:0x2f6bff,transparent:true,opacity:0,depthWrite:false});
+  S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),m));field.push({m,a});
+ }});
+const FREQ=[0x2f6bff,0x00a8c0,0x7a4dff].map(c=>new THREE.Color(c));
+const sweep=new THREE.Mesh(new THREE.PlaneGeometry(.54,.58),new THREE.MeshBasicMaterial({color:0x2f6bff,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false}));
+sweep.rotation.y=Math.PI/2;sweep.position.y=1.17;S.add(sweep);
+
+// IR triggers
+const ir=[-.62,.62].map(x=>{
+ box(.025,.22,.025,STEEL,x,.97,-.27,S);box(.025,.22,.025,STEEL,x,.97,.27,S);
+ const head=new THREE.MeshBasicMaterial({color:0x552222});
+ for(const z of[-.27,.27]){const h=new THREE.Mesh(new THREE.BoxGeometry(.04,.04,.04),head);h.position.set(x,1.08,z);S.add(h)}
+ const bm=new THREE.MeshBasicMaterial({color:0xff2a2a,transparent:true,opacity:.5,depthWrite:false});
+ const g=new THREE.CylinderGeometry(.004,.004,.52,6);g.rotateX(Math.PI/2);const b=new THREE.Mesh(g,bm);b.position.set(x,1.08,0);S.add(b);
+ return{x,head,bm};
+});
+
+// LED matrix panel
+const panel=new THREE.Group();panel.position.set(0,1.72,.04);panel.rotation.x=-.18;S.add(panel);
+box(.03,.16,.03,STEEL,0,1.57,-.04,S);
+box(.58,.24,.03,0x1b2130,0,0,0,panel);
+const mapCv=document.createElement('canvas');mapCv.width=704;mapCv.height=320;const mg=mapCv.getContext('2d');
+const mapTx=new THREE.CanvasTexture(mapCv);
+{const pl=new THREE.Mesh(new THREE.PlaneGeometry(.44,.2),new THREE.MeshBasicMaterial({map:mapTx}));pl.position.set(-.06,0,.017);panel.add(pl);}
+function drawMap(threat,scanning,p,result,flash){const g=mg;
+ g.fillStyle='#0a1622';g.fillRect(0,0,704,320);
+ g.fillStyle='rgba(127,224,255,.85)';g.font='600 26px Inter, sans-serif';g.textBaseline='middle';g.textAlign='left';g.fillText('METAL MAP',20,28);
+ g.save();g.strokeStyle='rgba(127,224,255,.5)';g.lineWidth=4;g.setLineDash([12,9]);g.beginPath();g.roundRect(150,62,400,190,28);g.stroke();g.beginPath();g.arc(350,62,40,Math.PI,0);g.stroke();g.restore();
+ const blob=(x,y,rx,ry,rgb,a)=>{g.save();g.translate(x,y);g.scale(rx/ry,1);const gr=g.createRadialGradient(0,0,0,0,0,ry);gr.addColorStop(0,`rgba(${rgb},${a})`);gr.addColorStop(.6,`rgba(${rgb},${a*.45})`);gr.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=gr;g.beginPath();g.arc(0,0,ry,0,7);g.fill();g.restore()};
+ const rv=result?1:scanning?p:0;
+ if(rv>0){g.save();g.beginPath();g.rect(140,50,420*rv,215);g.clip();
+  blob(330,140,130,46,'90,170,255',.6);
+  if(!threat)blob(470,175,36,62,'255,190,80',.85);
+  else{const a=flash?.95:.55;blob(300,205,80,30,'255,60,60',a);blob(300,205,32,13,'255,230,230',a)}
+  g.restore();
+  if(scanning){g.strokeStyle='rgba(127,224,255,.9)';g.lineWidth=3;g.beginPath();g.moveTo(140+420*rv,56);g.lineTo(140+420*rv,260);g.stroke()}}
+ g.textAlign='center';g.font='600 22px Inter, sans-serif';
+ if(result){g.fillStyle='rgba(160,200,255,.95)';g.fillText('non-steel',300,92);
+  if(!threat){g.fillStyle='#ffc860';g.fillText('tumbler · OK',470,92)}else{g.fillStyle='#ff8a8a';g.fillText('STEEL',420,232)}}
+ g.font='700 30px Inter, sans-serif';
+ const msg=result?(threat?'CHECK THIS BAG':'CLEAR'):scanning?'SCANNING '+(p*2.1).toFixed(1)+' s':'READY';
+ g.fillStyle=result?(threat?(flash?'#ff5050':'#a33'):'#35d083'):'#9fe7ff';g.fillText(msg,350,292);
+ mapTx.needsUpdate=true;
+ const zc=document.getElementById('mapZoom');if(zc){zc.getContext('2d').drawImage(mapCv,0,0);zc.style.borderColor=result?(threat?'#ff3b3b':'#35d083'):'#26304f'}}
+const bz=new THREE.CylinderGeometry(.026,.026,.02,24);bz.rotateX(Math.PI/2);
+const buzz=mesh(bz,0x11151f);buzz.position.set(.235,0,.025);panel.add(buzz);
+const rings=[0,1,2].map(()=>{const m=new THREE.MeshBasicMaterial({color:0xff3b3b,transparent:true,opacity:0,depthWrite:false});const r=new THREE.Mesh(new THREE.TorusGeometry(.03,.003,6,32),m);r.position.set(.235,0,.04);panel.add(r);return r});
+
+// turnstile and lane
+box(.9,1,.22,0x8a94a6,.95,.5,-1.12,S);box(.94,.03,.26,0x5d6880,.95,1.015,-1.12,S);
+const tilt=new THREE.Group();tilt.position.set(.95,.95,-1);tilt.rotation.x=Math.PI*.75;S.add(tilt);
+const spin=new THREE.Group();tilt.add(spin);
+{const hub=mesh(new THREE.CylinderGeometry(.05,.05,.08,16),0x5d6880);spin.add(hub);
+ const ph=Math.PI/4,Y=new THREE.Vector3(0,1,0);
+ for(const al of[0,2*Math.PI/3,4*Math.PI/3]){const d=new THREE.Vector3(Math.sin(ph)*Math.sin(al),Math.cos(ph),-Math.sin(ph)*Math.cos(al));
+  const a=mesh(new THREE.CylinderGeometry(.015,.015,.5,10),0xc9d0dc);a.quaternion.setFromUnitVectors(Y,d);a.position.copy(d).multiplyScalar(.25);spin.add(a)}}
+{const sh=new THREE.Shape();sh.moveTo(-1.4,-.04);sh.lineTo(.25,-.04);sh.lineTo(.25,-.1);sh.lineTo(.42,0);sh.lineTo(.25,.1);sh.lineTo(.25,.04);sh.lineTo(-1.4,.04);
+ const ar=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshBasicMaterial({color:0x1240e0,transparent:true,opacity:.3,depthWrite:false}));ar.rotation.x=-Math.PI/2;ar.position.set(0,.003,-.62);S.add(ar);}
+
+// bags
+function bag(threat){
+ const g=new THREE.Group(),FAB=0xe8833a,items=[];
+ const sh=box(.3,.42,.22,FAB,0,.21,0,g,{op:.22});
+ box(.24,.2,.06,FAB,0,.14,.14,g,{op:.22});
+ for(const x of[-.08,.08])box(.035,.36,.015,0x9a4f1c,x,.22,-.118,g,{op:.6});
+ const hd=mesh(new THREE.TorusGeometry(.04,.008,6,16,Math.PI),0x9a4f1c);hd.position.set(0,.42,0);g.add(hd);
+ const add=(m,kind,name,zone,lx)=>{g.add(m);items.push({m,kind,name,zone,lx,mat:m.material})};
+ const lap=mesh(new THREE.BoxGeometry(.24,.32,.018),0x9aa3b2);lap.position.set(0,.2,-.08);add(lap,'nf','Laptop: aluminum, non-ferrous',0,0);
+ if(!threat){
+  const tb=mesh(new THREE.CylinderGeometry(.035,.035,.2,20),0xc6ced8);tb.position.set(.07,.12,.02);add(tb,'nf','Tumbler: stainless, non-ferrous',1,.07);
+  const nb=mesh(new THREE.BoxGeometry(.17,.23,.02),0xd8c9a8);nb.position.set(-.06,.14,.0);add(nb,'nm','Notebook: non-metallic, not sensed',1,-.06);
+ }else{
+  const k=new THREE.Group(),bs=new THREE.Shape();bs.moveTo(0,-.011);bs.lineTo(.1,-.011);bs.lineTo(.125,.012);bs.lineTo(0,.012);
+  const blade=mesh(new THREE.ExtrudeGeometry(bs,{depth:.003,bevelEnabled:false}),0xb8c0cc);k.add(blade);
+  box(.075,.022,.014,0x1d1d22,-.037,0,.0015,k);
+  k.position.set(-.04,.12,.15);k.rotation.z=.35;g.add(k);items.push({m:blade,kind:'fe',name:'Knife blade: ferrous, flagged',zone:2,lx:0,mat:blade.material});
+ }
+ g.visible=false;S.add(g);return{g,items};
+}
+const BAGS={safe:bag(false),threat:bag(true)};
+
+// labels
+const tags=[];
+function tag(text,get,on,cls=''){const el=document.createElement('div');el.className='tag '+cls;el.textContent=text;el.hidden=true;tagBox.appendChild(el);tags.push({el,get,on});}
+let labelsOn=true;
+[['Entry IR trigger',[-.62,1.12,.27]],['Exit IR trigger',[.62,1.12,.27]],['Multi-frequency copper coils',[.3,1.4,.29]],['Metal-map display',[-.1,1.86,.04]],['Buzzer',[.235,1.79,.06]],
+ ['HDPE slide bed + rollers',[-.75,.9,.25]],['Powder-coated steel frame',[.97,.55,.27]],['24V PSU + backup battery',[-.22,.41,.1]],['Existing turnstile',[.95,1.08,-1.12]]]
+ .forEach(([t,p])=>{const v=new THREE.Vector3(...p);tag(t,o=>o.copy(v),()=>labelsOn)});
+let scen='safe',t=0,play=true,speed=1,k=0;
+for(const key in BAGS)BAGS[key].items.forEach((it,i)=>{it.lit=false;tag(it.name,o=>{o.copy(BAGS[key].g.position);o.y-=.18+i*.075;o.z+=.3},()=>scen===key&&it.lit&&t<T.s4,it.kind)})
+
+// zones readout
+$('#zones').innerHTML=ZONES.map((z,i)=>`<div><span>${z}</span><span class="chip" id="z${i}">Idle</span></div>`).join('');
+
+// sound
+let ac=null,soundOn=false,beeped=false;
+function beep(){if(!ac)return;const t0=ac.currentTime;for(let i=0;i<3;i++){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=2300;g.gain.value=.05;o.connect(g).connect(ac.destination);o.start(t0+i*.22);o.stop(t0+i*.22+.14)}}
+
+// theme
+const mq=matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(){const th=document.documentElement.dataset.theme,d=th?th==='dark':mq.matches;
+ edgeMat.color.set(d?'#a9b9ff':'#1b2a55');edgeMat.opacity=d?.4:.55;gridMat.color.set(d?'#1f2a4d':'#c9d3f2');}
+applyTheme();mq.addEventListener('change',applyTheme);
+new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+// update
+const RED=new THREE.Color(0xff2a2a),GRN=new THREE.Color(0x19d36b),DIM=new THREE.Color(0x323a4c),BLUE=new THREE.Color(0x2f6bff),BLK=new THREE.Color(0);
+let lastStep=-1,lastScen='';
+function bagX(){if(t<T.drop)return -.82;if(t<T.s2)return lerp(-.82,0,ease((t-T.drop)/(T.s2-T.drop)));if(t<T.s4)return 0;return lerp(0,.82,ease((t-T.s4)/(T.exit-T.s4)))}
+function update(){
+ const B=BAGS[scen],threat=scen==='threat',bx=bagX();
+ BAGS.safe.g.visible=!threat;BAGS.threat.g.visible=threat;
+ B.g.position.set(bx,.9+(t<T.drop?.15*(1-ease(t/T.drop)):0),0);
+ for(const s of ir){const broken=Math.abs(bx-s.x)<.16;s.bm.opacity=broken?.06:.5;s.head.color.set(broken?0xffb020:0x552222)}
+ const scanning=t>=T.s2&&t<T.s3,p=cl((t-T.s2)/(T.s3-T.s2)),sx=lerp(-.32,.32,p),result=t>=T.s3;
+ sweep.visible=scanning;sweep.position.x=sx;
+ const fc=FREQ[Math.floor(k*5)%3];
+ for(const f of field){f.m.opacity=scanning?.3+.65*Math.max(0,Math.sin(k*14-f.a*40)):0;f.m.color.copy(fc)}
+ for(const it of B.items){it.lit=t>=T.s3||(scanning&&sx>=bx+it.lx-.12);
+  const e=it.mat.emissive;if(!it.lit||it.kind==='nm')e.copy(BLK);else if(it.kind==='fe')e.copy(RED).multiplyScalar(.55+.4*Math.sin(k*9));else e.copy(BLUE).multiplyScalar(.45)}
+ const flash=t<T.s4?Math.floor(k*4)%2===0:true;
+ drawMap(threat,scanning,p,result,flash);
+ coilMats.forEach((m,i)=>m.emissive.copy(result&&threat?RED:BLK).multiplyScalar(.5));
+ rings.forEach((r,i)=>{const on=threat&&result&&t<T.s4,ph=(k*1.3+i/3)%1;r.material.opacity=on?(1-ph)*.85:0;r.scale.setScalar(1+ph*4)});
+ if(threat&&result&&!beeped&&t<T.s3+.3){beeped=true;if(soundOn)beep()}
+ if(t<T.s3)beeped=false;
+ spin.rotation.y=threat?0:ease((t-T.gate)/.5)*Math.PI*2/3;
+ // UI
+ const st=t<T.s2?0:t<T.s3?1:t<T.s4?2:3;
+ if(st!==lastStep||scen!==lastScen){lastStep=st;lastScen=scen;
+  document.querySelectorAll('#steps li').forEach((li,i)=>li.classList.toggle('on',i===st));
+  $('#capT').textContent=STEPS[st][0];$('#capD').textContent=STEPS[st][1]();}
+ $('#rt').textContent=(scanning?p*2.1:result?2.1:0).toFixed(1)+' / 2.1 s';
+ $('#rr').textContent=t<T.drop?'Waiting for bag':t<T.s2?'Bag at entry IR':scanning?'Scanning…':threat?'Steel found: check bag':'Clear';
+ ZONES.forEach((z,i)=>{const c=$('#z'+i),bad=threat&&i===0;const [txt,cls]=scanning?['Scanning','scan']:!result?['Idle','']:bad?['Found','bad']:i===0?['None','ok']:['OK','ok'];
+  if(c.textContent!==txt){c.textContent=txt;c.className='chip '+cls}});
+ scrub.value=t;
+}
+const v=new THREE.Vector3();
+function placeTags(){const w=stage.clientWidth,h=stage.clientHeight;
+ for(const g of tags){if(!g.on()){g.el.hidden=true;continue}g.get(v);v.project(C);
+  if(v.z>1){g.el.hidden=true;continue}g.el.hidden=false;
+  g.el.style.transform=`translate(${(v.x*.5+.5)*w}px,${(-v.y*.5+.5)*h}px) translate(-50%,calc(-100% - 9px))`}}
+
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()});ro.observe(stage);
+
+// controls
+const scrub=$('#scrub'),bPlay=$('#bPlay');
+scrub.max=T.end;
+const setPlay=x=>{play=x;bPlay.textContent=x?'Pause':'Play'};
+function run(s){scen=s;t=0;setPlay(true);$('#bSafe').setAttribute('aria-pressed',s==='safe');$('#bThreat').setAttribute('aria-pressed',s==='threat')}
+$('#bSafe').onclick=()=>run('safe');$('#bThreat').onclick=()=>run('threat');
+$('#bReplay').onclick=()=>run(scen);
+bPlay.onclick=()=>{if(t>=T.end)t=0;setPlay(!play)};
+$('#bSpeed').onclick=e=>{speed=speed===1?.5:1;e.currentTarget.setAttribute('aria-pressed',speed!==1)};
+$('#bLabels').onclick=e=>{labelsOn=!labelsOn;e.currentTarget.setAttribute('aria-pressed',labelsOn)};
+$('#bSound').onclick=e=>{soundOn=!soundOn;e.currentTarget.setAttribute('aria-pressed',soundOn);
+ if(soundOn&&!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(_){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})};
+$('#bView').onclick=()=>{C.position.copy(HOME[0]);O.target.copy(HOME[1]);O.update()};
+scrub.oninput=()=>{t=+scrub.value;setPlay(false)};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='BUTTON')return;if(e.code==='Space'){e.preventDefault();bPlay.click()}if(e.key==='r')run(scen)});
+
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){t=5.5;setPlay(false)}
+let last=performance.now();
+function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;k+=dt;
+ if(play){t+=dt*speed;if(t>=T.end){t=T.end;setPlay(false)}}
+ update();O.update();R.render(S,C);placeTags();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+}
+</script>
+</body></html>
